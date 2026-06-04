@@ -1063,7 +1063,10 @@ function renderPending(pending, fullRecord) {
   <div class="flex-gap" style="margin-top:12px;"><button class="btn btn-green" onclick="approveAll()">✅ Approve All</button></div>`;
 }
 async function approveStudent(subId) {
-  const sub = window._pendingSubs.find(s => s.id===subId); if (!sub) return;
+  const sub = window._pendingSubs.find(s => s.id===subId);
+  if (!sub) return;
+
+  // Add to students if not exists
   const exists = students.find(s => s.name===sub.name && s.phone===sub.phone);
   if (!exists) {
     students.push({
@@ -1081,13 +1084,29 @@ async function approveStudent(subId) {
       trip: sub.trip||''
     });
     save('busStudents', students);
-    renderStudents(); // ← Students Tab Refresh
   }
-  window._cloudRecord.submissions = window._cloudRecord.submissions.map(s => s.id===subId ? {...s,status:'approved'} : s);
+
+  // Mark as approved in cloud record
+  window._cloudRecord.submissions = window._cloudRecord.submissions.map(s =>
+    s.id===subId ? {...s, status:'approved'} : s
+  );
+
+  // Save EVERYTHING to cloud — students + submissions together
+  window._cloudRecord.students = students;
+  window._cloudRecord.routes   = routes;
+  window._cloudRecord.setup    = setup;
+  window._cloudRecord.fees     = fees;
+
   await pushCloudRecord(window._cloudRecord);
+
+  // Remove from pending list
   window._pendingSubs = window._pendingSubs.filter(s => s.id!==subId);
   renderPending(window._pendingSubs, window._cloudRecord);
-  toast(`✅ ${sub.name} Students Tab-ൽ Add ആയി!`);
+
+  // Refresh Students tab immediately
+  renderStudents();
+
+  toast(`✅ ${sub.name} — Students List-ൽ Add ആയി!`);
 }
 async function rejectStudent(subId) {
   if (!confirm('Reject this submission?')) return;
